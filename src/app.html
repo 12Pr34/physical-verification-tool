@@ -564,7 +564,13 @@ function itemKV(code,withSys){const it=S.items.get(code)||{code};const a=agg().g
 function pickCount(code){if(locked())return;if(S.meta.quick){const it=S.items.get(code)||{};addCount({code,qty:1,loc:it.loc||''});return}
  cPhoto=null;setDraft({t:'count',code});const {it,a,html}=itemKV(code,true);
  $('#c-card').innerHTML=`<div class="card item">${html}${a.n?`<div class="note">Already counted in ${a.n} entr${a.n>1?'ies':'y'}. This quantity will be <b>added</b> to the earlier count (for example, the same item in another location).</div>`:''}
- <div class="row"><div><label class="l">Good physical qty *</label>${stepperHtml('c-qty','',0)}</div><div><label class="l">Location / Bin</label><input id="c-loc" value="${esc(it.loc||'')}"></div></div>
+ <div class="row"><div><label class="l">Total quantity verified * <small class="muted">(good + damaged)</small></label>${stepperHtml('c-qty','',0)}</div><div><label class="l">Location / Bin</label><input id="c-loc" value="${esc(it.loc||'')}"></div></div>
+ <label class="sw mt" style="border:2px solid #f3c2c2;border-radius:10px;padding:10px;background:#fff6f6"><input type="checkbox" id="c-dmgchk"><div><b>⚠ Some pieces are damaged</b><small>Tick to enter how many of the total quantity verified are damaged.</small></div></label>
+ <div id="c-dmgbox" style="display:none;border-left:5px solid var(--bad);padding-left:10px" class="mt">
+  <div class="row"><div><label class="l">Damaged qty (out of total) *</label>${stepperHtml('c-dq','',0)}</div><div><label class="l">Damage type *</label><select id="c-dtype" class="big">${DTYPES.map(t=>`<option>${t}</option>`).join('')}</select></div></div>
+  <div class="row mt"><label class="b warn nf fileBtn">📷 Damage photo ${S.meta.dmgPhotoReq?'*':''}<input id="c-dph" type="file" accept="image/*" capture="environment"></label><div><img id="c-dprev" class="prev" hidden alt=""></div></div>
+  <div class="muted mt" id="c-dsplit"></div>
+ </div>
  <div class="row mt"><div><label class="l">Batch / Lot no.</label><input id="c-batch"></div><div><label class="l">Expiry date</label><input id="c-exp" type="date"></div></div>
  <div class="mt"><label class="l">Remarks</label><input id="c-rem"></div>
  <div class="row mt"><label class="b sec nf fileBtn">📷 Reference photo (optional)<input id="c-ph" type="file" accept="image/*" capture="environment"></label><div><img id="c-prev" class="prev" hidden alt=""></div></div>
@@ -573,8 +579,21 @@ function pickCount(code){if(locked())return;if(S.meta.quick){const it=S.items.ge
  $('#c-ph').onchange=async e=>{const f=e.target.files[0];if(!f)return;cPhoto=await processPhoto(f,photoLines(code,'COUNT'));const p=$('#c-prev');p.src=cPhoto;p.hidden=false};
  $('#c-cancel').onclick=()=>{$('#c-card').innerHTML='';setDraft(null);if(finePointer)$('#c-scan').focus()};
  $('#c-todmg').onclick=()=>{$('#c-card').innerHTML='';show('damage');pickDmg(code)};
+ let cdPhoto=null;const dq=$('#c-dq'),split=()=>{const T=+q.value||0,D=+dq.value||0;$('#c-dsplit').innerHTML=$('#c-dmgchk').checked?`Total <b>${fmt(T)}</b> = Good <b>${fmt(Math.max(T-D,0))}</b> + Damaged <b class="neg">${fmt(D)}</b>`:''};
+ $('#c-dmgchk').onchange=e=>{$('#c-dmgbox').style.display=e.target.checked?'':'none';split();if(e.target.checked)dq.focus()};
+ q.addEventListener('input',split);dq.addEventListener('input',split);$('#c-card').addEventListener('click',()=>setTimeout(split,0));
+ $('#c-dph').onchange=async e=>{const f=e.target.files[0];if(!f)return;cdPhoto=await processPhoto(f,photoLines(code,'DAMAGE: '+$('#c-dtype').value));const p=$('#c-dprev');p.src=cdPhoto;p.hidden=false};
  $('#c-save').onclick=async()=>{const v=q.value.trim();if(v===''||isNaN(+v)||+v<0){toast('Enter a valid quantity (0 or more)',true);q.focus();return}
-  await addCount({code,qty:+v,loc:$('#c-loc').value.trim(),batch:$('#c-batch').value.trim(),exp:$('#c-exp').value,rem:$('#c-rem').value.trim(),photo:cPhoto});$('#c-card').innerHTML='';setDraft(null);if(finePointer)$('#c-scan').focus()};
+  const T=+v,isD=$('#c-dmgchk').checked,D=isD?+(dq.value.trim()||0):0;
+  if(isD){if(isNaN(D)||D<=0){toast('Enter the damaged quantity, or untick damage',true);dq.focus();return}
+   if(D>T){toast(`Damaged qty (${fmt(D)}) cannot be more than the total verified (${fmt(T)})`,true);dq.focus();return}
+   if(S.meta.dmgPhotoReq&&!cdPhoto){toast('A photo is required for damage entries',true);return}}
+  const loc=$('#c-loc').value.trim(),batch=$('#c-batch').value.trim(),exp=$('#c-exp').value,rem=$('#c-rem').value.trim();
+  await addCount({code,qty:T-D,loc,batch,exp,rem,photo:cPhoto});
+  if(isD){if(locked())return;const e={id:uid(),site:CL(),code,qty:D,type:$('#c-dtype').value,loc,batch,exp,rem,photoId:'',by:S.meta.counter||'',device:S.meta.device,ts:new Date().toISOString()};
+   if(cdPhoto){e.photoId=uid();await DB.put('photos',{id:e.photoId,data:cdPhoto})}
+   await DB.put('damages',e);S.damages.unshift(e);renderDmgList();renderHeader();toast(`✔ ${code}: total ${fmt(T)} saved (good ${fmt(T-D)} + damaged ${fmt(D)})`)}
+  $('#c-card').innerHTML='';setDraft(null);if(finePointer)$('#c-scan').focus()};
  $('#c-card').scrollIntoView({behavior:'smooth',block:'start'})}
 async function addCount(o){if(locked())return;const e={id:uid(),site:CL(),code:o.code,qty:o.qty,loc:o.loc||'',batch:o.batch||'',exp:o.exp||'',rem:o.rem||'',photoId:'',by:S.meta.counter||'',device:S.meta.device,ts:new Date().toISOString()};
  if(o.photo){e.photoId=uid();await DB.put('photos',{id:e.photoId,data:o.photo})}
