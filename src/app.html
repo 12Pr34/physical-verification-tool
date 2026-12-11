@@ -83,6 +83,36 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .sw input{width:22px;height:22px;flex:none}
 .sw div small{display:block;color:var(--mut)}
 #qrfile{display:none}
+/* ===== simple, high-visibility layout ===== */
+body{font-size:16px;padding-bottom:84px}
+header{padding:10px 14px}
+header h1{font-size:19px}
+.card h2{font-size:17px}
+.hide{display:none!important}
+.xl{font-size:22px!important;padding:14px!important;border:2px solid #9fb3c8}
+.xlb{font-size:18px;padding:15px 16px;min-height:56px;border-radius:12px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duo>*{width:100%}
+nav{position:fixed;bottom:0;left:0;right:0;top:auto;z-index:30;border-top:1px solid var(--line);border-bottom:0;box-shadow:0 -2px 10px rgba(0,0,0,.06);padding-bottom:env(safe-area-inset-bottom)}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 10px;font-size:14px;border-bottom:0;border-top:4px solid transparent;min-width:0}
+nav button.on{border-top-color:var(--pri);color:var(--pri);background:#eef4fb}
+nav .ni{font-size:22px;line-height:1}
+details>summary{cursor:pointer;padding:4px 0;font-size:16px}
+details.card>summary{list-style:none}
+details.card>summary::before{content:'▸ ';color:var(--mut)}
+details.card[open]>summary::before{content:'▾ '}
+.icard .code{font-size:26px;font-weight:800;letter-spacing:.5px}
+.icard .desc{font-size:16px;margin:2px 0 10px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.tile{background:#f3f6fa;border-radius:10px;padding:8px;text-align:center}
+.tile b{display:block;font-size:22px}
+.tile span{font-size:12px;color:var(--mut);font-weight:600}
+.qtyrow .stepper .b{min-width:64px;font-size:28px}
+.qtyrow input{font-size:28px!important;font-weight:700;text-align:center}
+.savebtn{width:100%;font-size:20px;padding:16px;min-height:60px;border-radius:12px;margin-top:12px}
+.scopeline{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+.scopeline span{flex:1}
+@media (min-width:900px){body{padding-bottom:0}nav{position:sticky;top:0;bottom:auto;box-shadow:none;border-top:0;border-bottom:1px solid var(--line)}nav button{flex-direction:row;justify-content:center;gap:8px;font-size:16px;border-top:0;border-bottom:4px solid transparent}nav button.on{border-bottom-color:var(--pri)}}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:12px}
 .grid2 .card{margin-bottom:0}
 .seg{display:flex;gap:2px;height:24px;border-radius:5px;overflow:hidden;background:#fff}
@@ -113,99 +143,37 @@ header{background:linear-gradient(135deg,#1f3a5f,#2d6296)}
 </head>
 <body>
 <header>
-  <h1>📦 Physical Verification</h1>
+  <h1>📦 Stock Count</h1>
   <div class="meta" id="hdrMeta"></div>
 </header>
 <nav id="nav">
-  <button data-t="dash">Dashboard</button>
-  <button data-t="stock">Stock Sheet</button>
-  <button data-t="count">Scan &amp; Count</button>
-  <button data-t="damage">Damage</button>
-  <button data-t="report">Report</button>
-  <button data-t="settings">Settings</button>
+  <button data-t="count"><span class="ni">📷</span>Count</button>
+  <button data-t="damage"><span class="ni">⚠️</span>Damage</button>
+  <button data-t="dash"><span class="ni">📊</span>Report</button>
+  <button data-t="settings"><span class="ni">⚙️</span>More</button>
 </nav>
 <main>
-
-<!-- DASHBOARD -->
-<section id="v-dash">
-  <div class="card">
-    <h2 id="d-title"></h2>
-    <div class="muted" id="d-sub"></div>
-    <div id="d-locw" class="mt" style="display:none"><label class="l">Counting location (showroom). Counts are saved against it and compared with its system stock.</label><select id="d-loc" class="big"></select></div>
-    <div class="mt"><div class="bar"><i id="d-bar" style="width:0"></i></div>
-    <div class="muted" id="d-prog" style="margin-top:4px"></div></div>
-  </div>
-  <div class="card" id="d-resume" style="border-left:5px solid var(--ok)"></div>
-  <div class="stats" id="d-stats"></div>
-  <div class="grid2">
-    <div class="card"><h2>Count status (items)</h2><div id="ch-status"></div></div>
-    <div class="card"><h2>Counting progress by location</h2><div id="ch-loc"></div></div>
-  </div>
-  <div class="card mt"><h2>Largest shortages by value <span class="muted" style="font-weight:400">(counted items)</span></h2><div id="ch-short"></div></div>
-  <div class="card mt">
-    <h2>Quick actions</h2>
-    <div class="row">
-      <button class="b" data-go="count">Scan &amp; Count</button>
-      <button class="b warn" id="d-hand">🤝 Handover</button>
-      <button class="b red" data-go="damage">Report Damage</button>
-      <button class="b sec" data-go="report">View Report</button>
-      <button class="b sec" id="d-xlsx">Export Excel</button>
-    </div>
-  </div>
-</section>
-
-<!-- STOCK SHEET -->
-<section id="v-stock">
-  <div class="card">
-    <h2>Load stock sheet</h2>
-    <p class="muted">Choose the stock Excel file. It loads straight away, and nothing is uploaded.</p>
-    <div class="row">
-      <label class="b fileBtn big">📂 Choose stock sheet (.xlsx)<input type="file" id="s-file" accept=".xlsx,.xls,.csv,.xlsm,.ods"></label>
-    </div>
-    <div class="muted mt" id="s-loaded"></div>
-    <div class="mt"><button class="b sec sm" id="imp-advbtn" style="display:none">⚙ Advanced: change column matching</button> <button class="b sec sm" id="s-tpl">⬇ Blank template</button></div>
-    <div id="imp-box" style="display:none" class="mt">
-      <div class="row"><div><label class="l">Sheet</label><select id="imp-sheet"></select></div></div>
-      <h2 class="mt">2. Match the columns</h2>
-      <div class="row" id="imp-map"></div>
-      <h2 class="mt">Preview</h2>
-      <div class="tw" style="max-height:220px"><table id="imp-prev"></table></div>
-      <div class="muted mt" id="imp-info"></div>
-      <label class="sw" id="imp-svcw" style="display:none"><input type="checkbox" id="imp-svc" checked><div>Skip service lines (HSN/SAC starting with 99): <b id="imp-svcn"></b> rows<small>Fitment charges, coating and film jobs cannot be physically counted.</small></div></label>
-      <div class="row mt">
-        <button class="b ok" id="imp-replace">Import (replace current sheet)</button>
-        <button class="b sec" id="imp-merge">Import (merge / update)</button>
-      </div>
-    </div>
-  </div>
-  <div class="card">
-    <h2>Current stock sheet <span class="muted" id="s-count"></span></h2>
-    <input id="s-search" placeholder="Search code / barcode / description…">
-    <div class="tw mt"><table id="s-table"></table></div>
-    <div class="muted" id="s-more"></div>
-  </div>
-</section>
 
 <!-- COUNT -->
 <section id="v-count">
   <div class="card scope" id="c-scope"></div>
   <div class="card">
-    <h2>Scan item <span class="muted" id="c-mode"></span></h2>
-    <div class="row">
-      <div style="flex:3 1 220px"><input id="c-scan" class="big" placeholder="Scan barcode / type item code or description, then Enter" autocomplete="off"></div>
-      <button class="b nf" id="c-cam">📷 Live scan</button>
-      <button class="b warn nf" id="c-find">🔍 Find item code</button>
-      <label class="b sec nf fileBtn">🖼 Scan from photo<input type="file" id="c-photo" accept="image/*" capture="environment"></label>
+    <h2>Scan or type item code <span class="muted" id="c-mode"></span></h2>
+    <input id="c-scan" class="big xl" placeholder="Scan / type code, press Enter" autocomplete="off">
+    <div class="duo mt">
+      <button class="b xlb" id="c-cam">📷 Scan barcode</button>
+      <button class="b warn xlb" id="c-find">🔍 Find by name</button>
     </div>
+    <input type="file" id="c-photo" accept="image/*" capture="environment" hidden>
     <div class="sug" id="c-sug"></div>
   </div>
   <div id="c-card"></div>
   <div class="card">
-    <div class="row"><h2 style="margin:0;flex:1 1 auto">Pending items (not counted yet) <span class="muted" id="c-pendn"></span></h2><button class="b sec nf sm" id="c-pendbtn">Show list</button></div>
-    <div id="c-pendw" style="display:none" class="mt"><input id="c-pq" placeholder="Filter pending items…"><div class="list" id="c-pend"></div></div>
+    <div class="row"><h2 style="margin:0;flex:1 1 auto">Not counted yet <span class="muted" id="c-pendn"></span></h2><button class="b sec nf" id="c-pendbtn">Show list</button></div>
+    <div id="c-pendw" style="display:none" class="mt"><input id="c-pq" placeholder="Filter…"><div class="list" id="c-pend"></div></div>
   </div>
   <div class="card">
-    <h2>Recent count entries</h2>
+    <h2>My entries</h2>
     <div class="list" id="c-list"></div>
   </div>
 </section>
@@ -214,97 +182,136 @@ header{background:linear-gradient(135deg,#1f3a5f,#2d6296)}
 <section id="v-damage">
   <div class="card scope" id="d-scope"></div>
   <div class="card">
-    <h2>Damage entry – scan item</h2>
-    <p class="muted" style="margin-top:0">Damaged quantity is <b>added to</b> the good quantity, so Total Physical = Good + Damaged.</p>
-    <div class="row">
-      <div style="flex:3 1 220px"><input id="d-scan" class="big" placeholder="Scan barcode / type item code or description, then Enter" autocomplete="off"></div>
-      <button class="b nf" id="d-cam">📷 Live scan</button>
-      <button class="b warn nf" id="d-find">🔍 Find item code</button>
-      <label class="b sec nf fileBtn">🖼 Scan from photo<input type="file" id="d-photo" accept="image/*" capture="environment"></label>
+    <h2>Damaged item: scan or type code</h2>
+    <input id="d-scan" class="big xl" placeholder="Scan / type code, press Enter" autocomplete="off">
+    <div class="duo mt">
+      <button class="b xlb" id="d-cam">📷 Scan barcode</button>
+      <button class="b warn xlb" id="d-find">🔍 Find by name</button>
     </div>
+    <input type="file" id="d-photo" accept="image/*" capture="environment" hidden>
     <div class="sug" id="d-sug"></div>
   </div>
   <div id="d-card"></div>
   <div class="card">
-    <h2>Damage register <span class="muted" id="d-tot"></span></h2>
+    <h2>Damage list <span class="muted" id="d-tot"></span></h2>
     <div class="list" id="d-list"></div>
   </div>
 </section>
 
-<!-- REPORT -->
-<section id="v-report">
+<!-- REPORT (summary + variance list) -->
+<section id="v-dash">
   <div class="card">
-    <h2>Variance report</h2>
-    <div class="stats" id="r-stats"></div>
-    <div class="row mt">
-      <div><label class="l">Show</label><select id="r-filter">
-        <option value="all">All items</option><option value="var">Variances only (short + excess)</option>
-        <option value="Short">Short</option><option value="Excess">Excess</option><option value="Matched">Matched</option>
-        <option value="Not counted">Not counted</option><option value="Not in sheet">Not in sheet</option><option value="dmg">Has damage</option>
-      </select></div>
-      <div style="flex:2 1 200px"><label class="l">Search</label><input id="r-search" placeholder="Code / description / location"></div>
-    </div>
-    <div class="row mt">
-      <button class="b ok" id="r-xlsx">⬇ Export Excel</button>
-      <button class="b sec" id="r-print">🖨 Print / PDF (with damage photos)</button>
-      <button class="b sec" id="r-photos">⬇ Download damage photos</button>
-    </div>
+    <h2 id="d-title"></h2>
+    <div class="muted" id="d-sub"></div>
+    <div id="d-locw" class="hide"><select id="d-loc"></select></div>
+    <div class="mt"><div class="bar"><i id="d-bar" style="width:0"></i></div>
+    <div class="muted" id="d-prog" style="margin-top:4px"></div></div>
   </div>
-  <div class="tw"><table id="r-table"></table></div>
-  <div class="muted" id="r-more" style="margin-top:6px"></div>
+  <div class="hide" id="d-resume"></div>
+  <div class="stats" id="d-stats"></div>
+  <div class="grid2">
+    <div class="card"><h2>Count status</h2><div id="ch-status"></div></div>
+    <div class="card"><h2>Progress by location</h2><div id="ch-loc"></div></div>
+  </div>
+  <div class="card mt">
+    <div class="duo">
+      <button class="b ok xlb" id="r-xlsx">⬇ Download Excel report</button>
+      <button class="b sec xlb" id="r-print">🖨 Print / PDF</button>
+    </div>
+    <button class="b sec sm mt" id="r-photos">⬇ Download damage photos</button>
+    <button class="hide" id="d-xlsx"></button>
+  </div>
+  <div class="card">
+    <h2>Item list</h2>
+    <div class="row">
+      <div><select id="r-filter">
+        <option value="var">Short + Excess</option><option value="all">All items</option>
+        <option value="Short">Short</option><option value="Excess">Excess</option><option value="Matched">Matched</option>
+        <option value="Not counted">Not counted</option><option value="Not in sheet">Not in sheet</option><option value="dmg">Damaged</option>
+      </select></div>
+      <div style="flex:2 1 200px"><input id="r-search" placeholder="Search code or name"></div>
+    </div>
+    <div class="tw mt"><table id="r-table"></table></div>
+    <div class="muted" id="r-more" style="margin-top:6px"></div>
+  </div>
+  <div class="card"><h2>Biggest shortages (value)</h2><div id="ch-short"></div></div>
+  <div class="hide" id="r-stats"></div>
 </section>
 
-<!-- SETTINGS -->
+<!-- ITEM LIST (from More) -->
+<section id="v-stock">
+  <div class="card">
+    <div class="row"><h2 style="margin:0;flex:1 1 auto">All items <span class="muted" id="s-count"></span></h2><button class="b sec nf" data-go="settings">← Back</button></div>
+    <input id="s-search" class="mt" placeholder="Search code / name…">
+    <div class="tw mt"><table id="s-table"></table></div>
+    <div class="muted" id="s-more"></div>
+  </div>
+</section>
+
+<!-- MORE -->
 <section id="v-settings">
   <div class="card">
-    <h2>Session details</h2>
-    <div class="row">
-      <div><label class="l">Session name</label><input id="m-session"></div>
-      <div><label class="l">Site / Warehouse / Store</label><input id="m-site"></div>
+    <h2>1. Stock sheet</h2>
+    <label class="b fileBtn xlb" style="width:100%">📂 Load stock sheet (.xlsx)<input type="file" id="s-file" accept=".xlsx,.xls,.csv,.xlsm,.ods"></label>
+    <div class="muted mt" id="s-loaded"></div>
+    <div class="row mt"><button class="b sec nf sm" data-go="stock">📋 View all items</button><button class="b sec nf sm" id="imp-advbtn" style="display:none">⚙ Column matching</button><button class="b sec nf sm" id="s-tpl">⬇ Blank template</button></div>
+    <div id="imp-box" style="display:none" class="mt">
+      <div class="row"><div><label class="l">Sheet</label><select id="imp-sheet"></select></div></div>
+      <div class="row mt" id="imp-map"></div>
+      <div class="tw mt" style="max-height:200px"><table id="imp-prev"></table></div>
+      <div class="muted mt" id="imp-info"></div>
+      <label class="sw" id="imp-svcw" style="display:none"><input type="checkbox" id="imp-svc" checked><div>Skip service lines (HSN/SAC 99…): <b id="imp-svcn"></b> rows</div></label>
+      <div class="row mt"><button class="b ok" id="imp-replace">Import (replace)</button><button class="b sec" id="imp-merge">Import (merge)</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Your name</h2>
+    <input id="m-counter" class="big" placeholder="Name of person counting">
+    <details class="mt"><summary>Device and session name</summary>
+      <div class="row mt"><div><label class="l">Device name</label><input id="m-device"></div><div><label class="l">Session name</label><input id="m-session"></div><div><label class="l">Site</label><input id="m-site"></div></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>3. Hand over or combine devices</h2>
+    <button class="b warn xlb" id="d-hand" style="width:100%">🤝 Handover to next person</button>
+    <div class="duo mt">
+      <button class="b sec" id="b-export">⬇ Save backup file</button>
+      <label class="b sec fileBtn">⬆ Add counts from another device<input type="file" id="b-merge" accept=".json,application/json"></label>
+    </div>
+    <p class="muted">Each phone saves its own counts. To combine them, save a backup on each phone and use "Add counts" on one device.</p>
+  </div>
+
+  <details class="card"><summary><b>Options</b></summary>
+    <label class="sw"><input type="checkbox" id="m-blind"><div>Hide system quantity (blind count)</div></label>
+    <label class="sw"><input type="checkbox" id="m-quick"><div>+1 per scan (no quantity box)</div></label>
+    <label class="sw"><input type="checkbox" id="m-dmgph"><div>Photo required for damage</div></label>
+    <label class="sw"><input type="checkbox" id="m-beep"><div>Beep and vibrate</div></label>
+    <label class="sw"><input type="checkbox" id="m-tol"><div>Allow small difference (%) as Matched</div></label>
+    <div class="row"><div style="max-width:160px"><input id="m-tolv" type="number" min="0" step="any" placeholder="e.g. 2"></div></div>
+    <div class="row mt">
+      <button class="b warn" id="b-lock"></button>
+      <label class="b sec fileBtn">⬆ Restore backup (replace all)<input type="file" id="b-replace" accept=".json,application/json"></label>
     </div>
     <div class="row mt">
-      <div><label class="l">Counter name (who is counting)</label><input id="m-counter"></div>
-      <div><label class="l">Device name (shown on every entry)</label><input id="m-device"></div>
-    </div>
-  </div>
-  <div class="card">
-    <h2>Counting rules</h2>
-    <label class="sw"><input type="checkbox" id="m-blind"><div>Blind count<small>Hide the system / book quantity from the counter so the count is unbiased.</small></div></label>
-    <label class="sw"><input type="checkbox" id="m-quick"><div>Quick scan mode (+1 per scan)<small>Every scan adds 1 unit straight away. Good for counting items one by one.</small></div></label>
-    <label class="sw"><input type="checkbox" id="m-dmgph"><div>Photo required for damage<small>A damage entry cannot be saved without a photo.</small></div></label>
-    <label class="sw"><input type="checkbox" id="m-beep"><div>Beep and vibrate on scan</div></label>
-    <label class="sw"><input type="checkbox" id="m-tol"><div>Variance tolerance %<small>Variances within this % of the system qty count as Matched.</small></div></label>
-    <div class="row"><div style="max-width:160px"><input id="m-tolv" type="number" min="0" step="any" placeholder="e.g. 2"></div></div>
-  </div>
-  <div class="card">
-    <h2>Combine counts from several devices</h2>
-    <p class="muted">Each phone or laptop keeps its own data. When counting is finished, export a backup on each device and import them all on one device with <b>Merge</b>. Entries are never doubled, even if the same file is imported twice.</p>
-    <div class="row">
-      <button class="b" id="b-export">⬇ Export full backup (.json)</button>
-      <label class="b sec fileBtn">⬆ Import backup – Merge<input type="file" id="b-merge" accept=".json,application/json"></label>
-      <label class="b sec fileBtn">⬆ Import backup – Replace all<input type="file" id="b-replace" accept=".json,application/json"></label>
-    </div>
-  </div>
-  <div class="card">
-    <h2>Session control</h2>
-    <div class="row">
-      <button class="b warn" id="b-lock"></button>
-      <button class="b red" id="b-clearcounts">Clear counts &amp; damages (keep stock sheet)</button>
+      <button class="b red" id="b-clearcounts">Clear my counts</button>
       <button class="b red" id="b-clearall">Delete everything</button>
     </div>
     <p class="muted" id="b-storage"></p>
-  </div>
-  <div class="card">
-    <h2>Using it offline</h2>
-    <ul class="muted" style="padding-left:18px;margin:0">
-      <li><b>Best way:</b> open the tool's web link once while online, then use <i>Add to Home Screen</i> on a phone, or <i>Install app</i> in the Chrome/Edge address bar on a laptop. It then opens and works with no internet.</li>
-      <li>You can also open the single HTML file directly. All data is saved inside the browser on this device. The stock sheet and counts never leave the device.</li>
-      <li><b>Laptop:</b> open the file in Chrome or Edge. A USB or Bluetooth barcode scanner works: click in the scan box and scan.</li>
-      <li><b>Android:</b> copy the file to the phone and open it in Chrome. Use <i>Scan from photo</i> or <i>Live scan</i>.</li>
-      <li>Always open the file from the <b>same place</b> in the <b>same browser</b>. Each location keeps its own data.</li>
-      <li>Export a backup often. Clearing browser data deletes your counts.</li>
-    </ul>
-  </div>
+  </details>
+
+  <details class="card"><summary><b>Help</b></summary>
+    <ol class="muted" style="padding-left:20px;margin:8px 0 0">
+      <li>Load the stock sheet (More → 1).</li>
+      <li>On <b>Count</b>, choose your location and category.</li>
+      <li>Tap <b>📷 Scan barcode</b>, or type the code, or use <b>🔍 Find by name</b>.</li>
+      <li>Enter the quantity and tap <b>SAVE</b>.</li>
+      <li>Damaged pieces go in <b>Damage</b>, with a photo.</li>
+      <li>When finished, go to <b>Report</b> and tap <b>Download Excel</b>.</li>
+    </ol>
+    <p class="muted">Works offline after the first visit. Add it to your phone's home screen. Data stays on this device, so save a backup regularly.</p>
+  </details>
 </section>
 </main>
 
@@ -312,6 +319,7 @@ header{background:linear-gradient(135deg,#1f3a5f,#2d6296)}
 <div class="modal" id="camModal"><div class="in">
   <div class="row" style="margin-bottom:8px"><b style="flex:1">Point the camera at the barcode</b><button class="b warn nf" id="camTorch" style="display:none">🔦 Flashlight</button><button class="b sec nf" id="camClose">Close</button></div>
   <div id="reader"></div>
+  <label class="b sec fileBtn xlb mt" style="width:100%">📸 Take a photo instead<input type="file" id="camPhoto" accept="image/*" capture="environment"></label>
   <div class="muted mt" id="camMsg">Starting camera…</div>
 </div></div>
 <!-- image modal -->
@@ -432,8 +440,8 @@ function rows(){const A=agg();const out=[];const codes=new Set([...S.items.keys(
 
 /* ---------- navigation ---------- */
 let curTab='dash';
-function show(t){curTab=t;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+t));
- if(t==='dash')renderDash();if(t==='report')renderReport();if(t==='stock')renderStock();if(t==='settings')renderSettings();if(t==='damage')renderDmgList();if(t==='count')renderCountList();
+function show(t){if(t==='report')t='dash';curTab=t;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+t));
+ if(t==='dash'){renderDash();renderReport()}if(t==='report')renderReport();if(t==='stock')renderStock();if(t==='settings')renderSettings();if(t==='damage')renderDmgList();if(t==='count')renderCountList();
  if(finePointer){if(t==='count')$('#c-scan').focus();if(t==='damage')$('#d-scan').focus()}window.scrollTo(0,0)}
 function renderHeader(){const m=S.meta;$('#hdrMeta').innerHTML=`${allLocs().length>1?`<b style="background:#fff;color:#1f3a5f;padding:1px 7px;border-radius:5px">📍 ${esc(m.countLoc||'All locations')}${m.countCat?' · '+esc(m.countCat):''}</b> · `:''}${esc(m.session)}${m.site?' · '+esc(m.site):''} · ${esc(m.counter||'—')} · ${esc(m.device)} ${m.locked?'<span class="lockb">LOCKED</span>':''}`}
 function locked(){if(S.meta.locked){toast('Session is locked. Unlock it in Settings to make changes.',true);beep(false);return true}
@@ -448,7 +456,7 @@ function renderDash(){const R=rows(),c=k=>R.filter(r=>r.status===k).length;const
  $('#d-title').textContent=S.meta.session;$('#d-sub').textContent=[S.meta.site,'Counter: '+(S.meta.counter||'—'),'Device: '+S.meta.device].filter(Boolean).join(' · ');
  $('#d-bar').style.width=pct+'%';$('#d-prog').textContent=`${counted} of ${tot} sheet items counted (${pct}%)`;
  const dq=S.damages.reduce((s,d)=>s+num(d.qty),0);const short=R.filter(r=>r.status==='Short').reduce((s,r)=>s+r.varVal,0),pendV=R.filter(r=>r.status==='Not counted').reduce((s,r)=>s+r.sys*r.rate,0),exc=R.filter(r=>r.status==='Excess').reduce((s,r)=>s+r.varVal,0);
- renderResume();{const RR=rows();chartStatus(RR);chartLoc();chartShort(RR)}$('#d-stats').innerHTML=stat('Items in stock sheet',tot)+stat('Items counted',counted,'var(--ok)')+stat('Matched',c('Matched'),'var(--ok)')+stat('Short',c('Short'),'var(--bad)')+stat('Excess',c('Excess'),'var(--warn)')+stat('Not counted yet',c('Not counted'),'var(--gry)')+stat('Not in sheet (new codes)',c('Not in sheet'),'var(--vio)')+stat('Damaged qty',fmt(dq),'var(--bad)')+stat('Damage entries',S.damages.length,'var(--bad)')+stat('Count entries',S.counts.length)+stat('Short value',money(short),'var(--bad)')+stat('Excess value',money(exc),'var(--warn)')+stat('Value still to count',money(pendV),'var(--gry)')}
+ renderResume();{const RR=rows();chartStatus(RR);chartLoc();chartShort(RR)}$('#d-stats').innerHTML=stat('Items to count',tot)+stat('✔ Counted',counted,'var(--ok)')+stat('✔ Matched',c('Matched'),'var(--ok)')+stat('▼ Short',c('Short'),'var(--bad)')+stat('▲ Excess',c('Excess'),'var(--warn)')+stat('⚠ Damaged qty',fmt(dq),'var(--bad)')}
 
 /* ---------- stock sheet import ---------- */
 /* each field: [key,label,[regex in priority order]] — detection runs in this array's order */
@@ -497,12 +505,12 @@ function renderStock(){const q=norm($('#s-search').value);const A=agg();let list
  $('#s-more').textContent=list.length>300?`Showing 300 of ${list.length}. Search to narrow down.`:(S.items.size?'':'No stock sheet loaded yet.')}
 
 /* ---------- barcode scanning ---------- */
-let qr=null;
+let qr=null,camPhotoId='c-photo';
 async function openCam(cb){$('#camModal').classList.add('show');$('#camMsg').textContent='Starting camera…';
  try{qr=new Html5Qrcode('reader',{verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
   await qr.start({facingMode:'environment'},{fps:12,qrbox:(w,h)=>({width:Math.max(60,Math.floor(w*0.85)),height:Math.max(60,Math.floor(Math.min(h*0.55,w*0.45)))})},txt=>{closeCam();cb(txt)},()=>{});
   $('#camMsg').textContent='Hold steady. Barcode lines should cross the box.';setupTorch()}
- catch(e){$('#camMsg').innerHTML='Live camera is not available here ('+esc(e&&e.message||e)+').<br>Close this and use <b>Scan from photo</b> instead. It works on every phone.'}}
+ catch(e){$('#camMsg').innerHTML='Live camera is not available here ('+esc(e&&e.message||e)+').<br>Tap <b>📸 Take a photo instead</b> below. It works on every phone.'}}
 let torchOn=false;
 function setupTorch(){const b=$('#camTorch');b.style.display='none';torchOn=false;b.textContent='🔦 Flashlight';if(!qr)return;
  const label=()=>{b.textContent=torchOn?'🔦 Flashlight ON':'🔦 Flashlight';b.className=torchOn?'b nf':'b warn nf'};
@@ -540,7 +548,7 @@ function bindPicker(p,onPick){const inp=$('#'+p+'-scan'),sug=$('#'+p+'-sug');
    $('#'+p+'-lr').querySelectorAll('[data-lc]').forEach(d=>d.onclick=async()=>{if(locked())return;await linkBarcode(raw,d.dataset.lc);sug.innerHTML='';inp.value='';onPick(d.dataset.lc)})}};
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();resolve(inp.value)}});
  inp.addEventListener('input',()=>{const v=inp.value.trim();if(v.length<2){sug.innerHTML='';return}showSug(v,search(v),false)});
- $('#'+p+'-cam').onclick=()=>openCam(t=>{inp.value=t;resolve(t)});
+ $('#'+p+'-cam').onclick=()=>{camPhotoId=p+'-photo';openCam(t=>{inp.value=t;resolve(t)})};
  $('#'+p+'-photo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('Reading barcode…');
   try{const t=await scanImage(f);inp.value=t;resolve(t)}catch(err){beep(false);toast('No barcode found. Try again closer, with good light, barcode flat.',true)}}}
 async function addNewItem(code,cb){if(locked())return;const desc=prompt(`New item "${code}" (not in stock sheet).\nEnter a description:`,'');if(desc===null)return;
@@ -558,17 +566,22 @@ async function loadThumbs(root){for(const im of root.querySelectorAll('img[data-
 
 /* ---------- count ---------- */
 let cPhoto=null;
+function catNote(it){return (CC()&&!inCat(it)?`<div class="note red">⚠ This item is <b>${esc(it.cat||'—')}</b>, not <b>${esc(CC())}</b>. Check before saving.</div>`:'')+(it.extra?`<div class="note" style="background:#f4f0ff;border-color:#cbbdf0">Not in stock sheet (shows as "Not in sheet").</div>`:'')}
+function cardHead(it,a){return `<div class="code">${esc(it.code)}</div><div class="desc">${esc(it.desc||'')}</div><div class="tiles">${S.meta.blind||it.extra?'':`<div class="tile"><b>${fmt(sysOf(it))}</b><span>System${CL()?' here':''}</span></div>`}<div class="tile"><b>${fmt(a.good+a.dmg)}</b><span>Counted</span></div><div class="tile"><b>${esc(it.uom||'—')}</b><span>Unit</span></div></div>`+catNote(it)}
 function itemKV(code,withSys){const it=S.items.get(code)||{code};const a=agg().get(code)||{good:0,dmg:0,n:0};
  return {it,a,html:`<div class="kv"><span>Item code</span><b>${esc(code)}</b><span>Description</span><div>${esc(it.desc)}</div>${it.barcode?`<span>Barcode</span><div>${esc(it.barcode)}</div>`:''}${it.uom?`<span>UOM</span><div>${esc(it.uom)}</div>`:''}${it.loc?`<span>Location</span><div>${esc(it.loc)}</div>`:''}${withSys&&!S.meta.blind&&!it.extra?`<span>System qty${CL()?' ('+esc(CL())+')':''}</span><b>${fmt(sysOf(it))}</b>`:''}${!S.meta.blind&&it.locs&&Object.keys(it.locs).length>1?`<span>All locations</span><div class="muted">${Object.entries(it.locs).map(([l,q])=>esc(l)+': '+fmt(q)).join(' · ')}</div>`:''}<span>Counted so far</span><div>Good <b>${fmt(a.good)}</b> · Damaged <b>${fmt(a.dmg)}</b> · Total <b>${fmt(a.good+a.dmg)}</b></div></div>`+
  (CC()&&!inCat(it)?`<div class="note red">⚠ This item is in category <b>${esc(it.cat||'—')}</b>, but <b>${esc(CC())}</b> is selected. Check it belongs here before saving.</div>`:'')+(it.extra?`<div class="note" style="background:#f4f0ff;border-color:#cbbdf0">This code is <b>not in the stock sheet</b>. It will show as "Not in sheet" in the report.</div>`:'')}}
 function pickCount(code){if(locked())return;if(S.meta.quick){const it=S.items.get(code)||{};addCount({code,qty:1,loc:it.loc||''});return}
  cPhoto=null;setDraft({t:'count',code});const {it,a,html}=itemKV(code,true);
- $('#c-card').innerHTML=`<div class="card item">${html}${a.n?`<div class="note">Already counted in ${a.n} entr${a.n>1?'ies':'y'}. This quantity will be <b>added</b> to the earlier count (for example, the same item in another location).</div>`:''}
- <div class="row"><div><label class="l">Good physical qty *</label>${stepperHtml('c-qty','',0)}</div><div><label class="l">Location / Bin</label><input id="c-loc" value="${esc(it.loc||'')}"></div></div>
- <div class="row mt"><div><label class="l">Batch / Lot no.</label><input id="c-batch"></div><div><label class="l">Expiry date</label><input id="c-exp" type="date"></div></div>
- <div class="mt"><label class="l">Remarks</label><input id="c-rem"></div>
- <div class="row mt"><label class="b sec nf fileBtn">📷 Reference photo (optional)<input id="c-ph" type="file" accept="image/*" capture="environment"></label><div><img id="c-prev" class="prev" hidden alt=""></div></div>
- <div class="row mt"><button class="b ok" id="c-save">✔ Save count</button><button class="b red nf" id="c-todmg">Report damage instead</button><button class="b sec nf" id="c-cancel">Cancel</button></div></div>`;
+ $('#c-card').innerHTML=`<div class="card item icard">${cardHead(it,a)}${a.n?`<div class="note">Already counted ${fmt(a.good+a.dmg)}. This quantity will be <b>added</b>.</div>`:''}
+ <div class="qtyrow"><label class="l">Quantity found (good condition)</label>${stepperHtml('c-qty','',0)}</div>
+ <button class="b ok savebtn" id="c-save">✔ SAVE</button>
+ <details class="mt"><summary>More details (optional)</summary>
+  <div class="row mt"><div><label class="l">Rack / Bin</label><input id="c-loc" value="${esc(it.loc||'')}"></div><div><label class="l">Batch</label><input id="c-batch"></div><div><label class="l">Expiry</label><input id="c-exp" type="date"></div></div>
+  <div class="mt"><label class="l">Remarks</label><input id="c-rem"></div>
+  <div class="row mt"><label class="b sec nf fileBtn">📷 Add photo<input id="c-ph" type="file" accept="image/*" capture="environment"></label><div><img id="c-prev" class="prev" hidden alt=""></div></div>
+ </details>
+ <div class="duo mt"><button class="b red" id="c-todmg">⚠ It is damaged</button><button class="b sec" id="c-cancel">Cancel</button></div></div>`;
  bindSteppers($('#c-card'));const q=$('#c-qty');q.focus();q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#c-save').click()}});
  $('#c-ph').onchange=async e=>{const f=e.target.files[0];if(!f)return;cPhoto=await processPhoto(f,photoLines(code,'COUNT'));const p=$('#c-prev');p.src=cPhoto;p.hidden=false};
  $('#c-cancel').onclick=()=>{$('#c-card').innerHTML='';setDraft(null);if(finePointer)$('#c-scan').focus()};
@@ -655,17 +668,18 @@ function renderFind(){const C=allCats();
  $$('#find-res [data-fcopy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.fcopy);toast('Copied '+b.dataset.fcopy)}catch(e){toast(b.dataset.fcopy)}})}
 
 /* ---------- scope bar: location + category ---------- */
+let scopeEdit=false;
 function catCount(c){let n=0;for(const it of S.items.values())if((!c||(it.cat||'')===c)&&!it.extra&&sysOf(it)>0)n++;return n}
 function renderScope(){const L=allLocs(),C=allCats();
  for(const id of ['#c-scope','#d-scope']){const el=$(id);if(!el)continue;
   if(!S.items.size){el.innerHTML='<div class="row"><div class="muted" style="flex:2 1 200px">No stock sheet loaded on this device yet.</div><button class="b nf" data-gostock="1">📂 Load stock sheet</button></div>';}
   else{const R=rows(),tot=R.filter(r=>r.status!=='Not in sheet').length,done=R.filter(r=>r.n&&r.status!=='Not in sheet').length;
-   el.innerHTML=(L.length>1?`<label class="l">📍 Location</label><select class="big" data-scope="loc">${CL()?'':'<option value="" selected>— Select location —</option>'}${L.map(l=>`<option ${l===CL()?'selected':''}>${esc(l)}</option>`).join('')}</select>`:'')+
+   el.innerHTML=(L.length>1?(CL()&&!scopeEdit?`<div class="scopeline"><span>📍 ${esc(CL())}</span><button type="button" class="b sec nf sm" data-chloc="1">Change</button></div>`:`<label class="l">📍 Choose your location</label><select class="big xl" data-scope="loc">${CL()?'':'<option value="" selected>— Select location —</option>'}${L.map(l=>`<option ${l===CL()?'selected':''}>${esc(l)}</option>`).join('')}</select>`):'')+
    (C.length?`<label class="l" style="margin-top:10px">🏷 Category</label><div class="chips">${['',...C].map(c=>`<button type="button" class="chip2 ${c===CC()?'on':''}" data-cat="${esc(c)}">${c?esc(c):'All'}${CL()?` <small>${catCount(c)}</small>`:''}</button>`).join('')}</div>`:'')+
    `<div class="muted" style="margin-top:8px">${CL()?`<b>${done}</b> of <b>${tot}</b> items counted${CC()?' in '+esc(CC()):''} at ${esc(CL())}`:'Select a location to start scanning.'}</div>`}
-  el.querySelectorAll('[data-scope="loc"]').forEach(s=>s.onchange=e=>setCountLoc(e.target.value));
+  el.querySelectorAll('[data-scope="loc"]').forEach(s=>s.onchange=e=>{scopeEdit=false;setCountLoc(e.target.value)});
   el.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>setCountCat(b.dataset.cat));
-  el.querySelectorAll('[data-gostock]').forEach(b=>b.onclick=()=>show('stock'))}}
+  el.querySelectorAll('[data-gostock]').forEach(b=>b.onclick=()=>show('settings'));el.querySelectorAll('[data-chloc]').forEach(b=>b.onclick=()=>{scopeEdit=true;renderScope()})}}
 async function setCountCat(v){S.meta.countCat=v;await saveMeta();renderAll();toast(v?`Category: ${v}`:'All categories')}
 function renderStockInfo(){const el=$('#s-loaded');if(!el)return;if(!S.items.size){el.textContent='No stock sheet loaded yet.';return}
  const C=allCats();el.innerHTML=`✅ <b>${S.items.size}</b> items loaded${S.meta.stockFile?' from <b>'+esc(S.meta.stockFile)+'</b>':''}${S.meta.stockLoaded?' on '+tstr(S.meta.stockLoaded):''} · ${allLocs().length} locations${C.length?' · categories: '+C.map(esc).join(', '):''}`}
@@ -702,13 +716,17 @@ async function confirmHandover(){if(S.meta.locked)return toast('Session is locke
 const DTYPES=['Broken / physical damage','Expired','Near expiry','Water / moisture damage','Packaging damaged','Missing parts / incomplete','Defective / not working','Rust / corrosion','Pest / contamination','Other'];
 let dPhoto=null;
 function pickDmg(code){if(locked())return;dPhoto=null;setDraft({t:'damage',code});const {it,html}=itemKV(code,true);
- $('#d-card').innerHTML=`<div class="card item dmg">${html}
- <div class="row"><div><label class="l">Damaged qty *</label>${stepperHtml('d-qty','',0)}</div><div><label class="l">Damage type *</label><select id="d-type" class="big">${DTYPES.map(t=>`<option>${t}</option>`).join('')}</select></div></div>
- <div class="row mt"><div><label class="l">Location / Bin</label><input id="d-loc" value="${esc(it.loc||'')}"></div><div><label class="l">Batch / Lot no.</label><input id="d-batch"></div><div><label class="l">Expiry date</label><input id="d-exp" type="date"></div></div>
- <div class="mt"><label class="l">Remarks / cause</label><input id="d-rem" placeholder="e.g. carton crushed, seal broken"></div>
- <div class="row mt"><label class="b warn nf fileBtn">📷 Take damage photo ${S.meta.dmgPhotoReq?'*':''}<input id="d-ph" type="file" accept="image/*" capture="environment"></label><div><img id="d-prev" class="prev" hidden alt=""></div></div>
- <p class="muted">The photo is stamped with the item code, description, date and counter name.</p>
- <div class="row mt"><button class="b red" id="d-save">✔ Save damage</button><button class="b sec nf" id="d-cancel">Cancel</button></div></div>`;
+ $('#d-card').innerHTML=`<div class="card item dmg icard">${cardHead(it,agg().get(code)||{good:0,dmg:0,n:0})}
+ <div class="qtyrow"><label class="l">Damaged quantity</label>${stepperHtml('d-qty','',0)}</div>
+ <div class="mt"><label class="l">Type of damage</label><select id="d-type" class="big">${DTYPES.map(t=>`<option>${t}</option>`).join('')}</select></div>
+ <label class="b warn fileBtn xlb mt" style="width:100%">📷 Take photo of damage${S.meta.dmgPhotoReq?' (required)':''}<input id="d-ph" type="file" accept="image/*" capture="environment"></label>
+ <img id="d-prev" class="prev mt" hidden alt="">
+ <button class="b red savebtn" id="d-save">✔ SAVE DAMAGE</button>
+ <details class="mt"><summary>More details (optional)</summary>
+  <div class="row mt"><div><label class="l">Rack / Bin</label><input id="d-loc" value="${esc(it.loc||'')}"></div><div><label class="l">Batch</label><input id="d-batch"></div><div><label class="l">Expiry</label><input id="d-exp" type="date"></div></div>
+  <div class="mt"><label class="l">Remarks</label><input id="d-rem" placeholder="e.g. carton crushed"></div>
+ </details>
+ <button class="b sec mt" id="d-cancel" style="width:100%">Cancel</button></div>`;
  bindSteppers($('#d-card'));$('#d-qty').focus();
  $('#d-ph').onchange=async e=>{const f=e.target.files[0];if(!f)return;dPhoto=await processPhoto(f,photoLines(code,'DAMAGE: '+$('#d-type').value));const p=$('#d-prev');p.src=dPhoto;p.hidden=false};
  $('#d-cancel').onclick=()=>{$('#d-card').innerHTML='';setDraft(null);if(finePointer)$('#d-scan').focus()};
@@ -732,10 +750,10 @@ function renderReport(){const all=rows();const s=k=>all.reduce((a,r)=>a+r[k],0);
  const sh=all.filter(r=>r.status==='Short').reduce((a,r)=>a+r.varVal,0),pv2=all.filter(r=>r.status==='Not counted').reduce((a,r)=>a+r.sys*r.rate,0),ex=all.filter(r=>r.varVal>0).reduce((a,r)=>a+r.varVal,0);
  $('#r-stats').innerHTML=stat('System qty',fmt(s('sys')))+stat('Physical qty (good + damaged)',fmt(s('phys')),'var(--ok)')+stat('Damaged qty',fmt(s('dmg')),'var(--bad)')+stat('Net variance qty',fmt(s('phys')-s('sys')),'var(--warn)')+stat('System value',money(sv))+stat('Physical value',money(pv),'var(--ok)')+stat('Short value',money(sh),'var(--bad)')+stat('Excess value',money(ex),'var(--warn)')+stat('Not counted value',money(pv2),'var(--gry)');
  const R=filtered(),lim=R.slice(0,500);
- $('#r-table').innerHTML=`<tr><th>Item Code</th><th>Description</th><th>UOM</th><th>Location</th><th class="n">System</th><th class="n">Good</th><th class="n">Damaged</th><th class="n">Total physical</th><th class="n">Variance</th><th class="n">Var %</th><th class="n">Var value</th><th>Status</th></tr>`+
-  lim.map(r=>`<tr class="clk" data-c="${esc(r.code)}" title="Tap to see / edit entries"><td>${esc(r.code)}</td><td>${esc(r.desc)}</td><td>${esc(r.uom)}</td><td>${esc(r.loc)}</td><td class="n">${fmt(r.sys)}</td><td class="n">${fmt(r.good)}</td><td class="n">${r.dmg?`<span class="neg">${fmt(r.dmg)}</span>`:'0'}</td><td class="n"><b>${fmt(r.phys)}</b></td><td class="n ${r.var<0?'neg':r.var>0?'pos':''}">${r.var>0?'+':''}${fmt(r.var)}</td><td class="n">${r.varPct===''?'':r.varPct+'%'}</td><td class="n">${r.rate?money(r.varVal):''}</td><td><span class="chip ${STC[r.status]}">${r.status}</span></td></tr>`).join('');
+ $('#r-table').innerHTML=`<tr><th>Code</th><th>Item</th><th class="n">System</th><th class="n">Found</th><th class="n">Diff</th><th>Status</th></tr>`+
+  lim.map(r=>`<tr class="clk" data-c="${esc(r.code)}" title="Tap to see / edit entries"><td><b>${esc(r.code)}</b></td><td>${esc(r.desc)}</td><td class="n">${fmt(r.sys)}</td><td class="n"><b>${fmt(r.phys)}</b>${r.dmg?`<br><small class="neg">${fmt(r.dmg)} dmg</small>`:''}</td><td class="n ${r.var<0?'neg':r.var>0?'pos':''}">${r.var>0?'+':''}${fmt(r.var)}</td><td><span class="chip ${STC[r.status]}">${r.status}</span></td></tr>`).join('');
  $$('#r-table tr[data-c]').forEach(tr=>tr.onclick=()=>openItemEntries(tr.dataset.c));
- $('#r-more').textContent=`${R.length} rows${R.length>500?' (showing first 500; the export has all)':''}. ${hiddenZero} items with zero system stock${CL()?' at this location':''} and not counted are hidden.`}
+ $('#r-more').textContent=`${R.length} rows${R.length>500?' (showing first 500; the export has all)':''}. Tap a row to see or edit its entries.`}
 function exportXlsx(){const R=rows();const wb=XLSX.utils.book_new();const c=k=>R.filter(r=>r.status===k).length;const sum=k=>R.reduce((a,r)=>a+r[k],0);
  const S1=[['PHYSICAL VERIFICATION REPORT'],[],['Session',S.meta.session],['Site / Warehouse',S.meta.site],['Counter',S.meta.counter],['Device',S.meta.device],['Counting location',CL()||'All locations combined'],['Category',CC()||'All categories'],['Exported on',new Date().toLocaleString()],['Session locked',S.meta.locked?'Yes':'No'],[],
   ['Items in stock sheet',R.length-c('Not in sheet')],['Items counted',R.length-c('Not in sheet')-c('Not counted')],['Matched',c('Matched')],['Short',c('Short')],['Excess',c('Excess')],['Not counted',c('Not counted')],['Not in sheet (new codes found)',c('Not in sheet')],[],
@@ -791,7 +809,7 @@ function bindAll(){
  $('#s-file').onchange=e=>{if(e.target.files[0])onStockFile(e.target.files[0])};$('#imp-sheet').onchange=e=>loadSheet(e.target.value);
  $('#imp-replace').onclick=()=>doImport('replace');$('#imp-merge').onclick=()=>doImport('merge');$('#s-tpl').onclick=downloadTemplate;$('#s-search').oninput=renderStock;
  bindPicker('c',pickCount);bindPicker('d',pickDmg);
- $('#camClose').onclick=closeCam;$('#c-find').onclick=()=>openFind('count');$('#d-find').onclick=()=>openFind('damage');$('#findClose').onclick=()=>$('#findModal').classList.remove('show');$('#find-q').oninput=renderFind;$('#edClose').onclick=closeEdit;$('#imgClose').onclick=()=>$('#imgModal').classList.remove('show');
+ $('#camClose').onclick=closeCam;$('#camPhoto').onchange=async e=>{const fl=e.target.files[0];e.target.value='';await closeCam();if(fl){const inp=$('#'+camPhotoId);inp.onchange({target:{files:[fl],value:''}})}};$('#c-find').onclick=()=>openFind('count');$('#d-find').onclick=()=>openFind('damage');$('#findClose').onclick=()=>$('#findModal').classList.remove('show');$('#find-q').oninput=renderFind;$('#edClose').onclick=closeEdit;$('#imgClose').onclick=()=>$('#imgModal').classList.remove('show');
  $('#r-filter').onchange=renderReport;$('#r-search').oninput=renderReport;$('#r-xlsx').onclick=exportXlsx;$('#d-xlsx').onclick=exportXlsx;$('#r-print').onclick=printReport;$('#r-photos').onclick=downloadPhotos;
  const tx=(id,k)=>$(id).onchange=async e=>{S.meta[k]=e.target.value.trim()||(k==='session'?'Physical Verification':k==='device'?S.meta.device:'');await saveMeta();renderHeader()};
  tx('#m-session','session');tx('#m-site','site');tx('#m-counter','counter');tx('#m-device','device');
@@ -805,10 +823,10 @@ function bindAll(){
  $('#b-clearcounts').onclick=async()=>{if(S.meta.locked)return toast('Session is locked',true);if(prompt('This deletes ALL counts, damage entries and photos on this device. Export a backup first.\nType CLEAR to confirm:')!=='CLEAR')return;
   for(const s of ['counts','damages','photos'])await DB.clear(s);await loadState();renderAll();toast('Counts cleared')};
  $('#b-clearall').onclick=async()=>{if(prompt('This deletes EVERYTHING on this device: stock sheet, counts, damages, photos and settings.\nType DELETE to confirm:')!=='DELETE')return;
-  for(const s of ['items','counts','damages','photos','meta'])await DB.clear(s);await loadState();renderAll();show('stock');toast('All data deleted')};
+  for(const s of ['items','counts','damages','photos','meta'])await DB.clear(s);await loadState();renderAll();show('settings');toast('All data deleted')};
  window.addEventListener('beforeunload',()=>{if(qr)closeCam()})}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&location.hostname!=='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async function init(){try{await DB.open();await loadState();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});bindAll();renderAll();show(S.items.size?'count':'stock')}
+(async function init(){try{await DB.open();await loadState();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});bindAll();renderAll();show(S.items.size?'count':'settings');if(S.items.size&&S.meta.draft&&S.items.has(S.meta.draft.code))resume()}
  catch(e){document.body.innerHTML='<div style="padding:20px;font-family:sans-serif"><h2>Cannot start</h2><p>This browser blocked local storage ('+esc(e.message||e)+'). Open the file in Chrome or Edge, and not in private / incognito mode.</p></div>'}})();
 </script>
 </body>
