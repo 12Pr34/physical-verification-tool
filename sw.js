@@ -1,6 +1,6 @@
 // Offline cache for the Physical Verification tool.
 // The version below is replaced at build time, so each release refreshes the cache.
-const CACHE = 'pv-tool-202612111135';
+const CACHE = 'pv-tool-202612111203';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
