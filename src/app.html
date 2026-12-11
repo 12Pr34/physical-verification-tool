@@ -95,6 +95,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .hrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hrow.cur .nm{font-weight:700;color:var(--pri)}
 .stepper{display:flex;gap:6px}.stepper input{text-align:center}.stepper .b{min-width:50px;font-size:22px;padding:6px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip2{border:2px solid var(--line);background:#fff;border-radius:22px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}.chip2.on{background:var(--pri);color:#fff;border-color:var(--pri)}.chip2 small{font-weight:500;opacity:.75;margin-left:3px}.scope{border-left:5px solid var(--pri)}
+mark{background:#ffe58a;padding:0 1px;border-radius:2px}
 .edchip{display:inline-block;background:#fff1d6;color:#8a5a00;border-radius:8px;padding:0 6px;font-size:11px;font-weight:700;margin-left:4px}
 tr.clk{cursor:pointer}tr.clk:hover td{background:#f3f7fc}
 header{background:linear-gradient(135deg,#1f3a5f,#2d6296)}
@@ -155,12 +157,13 @@ header{background:linear-gradient(135deg,#1f3a5f,#2d6296)}
 <!-- STOCK SHEET -->
 <section id="v-stock">
   <div class="card">
-    <h2>1. Load stock sheet (Excel / CSV)</h2>
-    <p class="muted">Use any sheet with at least an <b>Item Code</b> column. Barcode, Description, UOM, System Qty, Rate, Location and Category are optional. Everything is read on this device; nothing is uploaded.</p>
+    <h2>Load stock sheet</h2>
+    <p class="muted">Choose the stock Excel file. It loads straight away, and nothing is uploaded.</p>
     <div class="row">
-      <label class="b fileBtn">📂 Choose file (.xlsx / .xls / .csv)<input type="file" id="s-file" accept=".xlsx,.xls,.csv,.xlsm,.ods"></label>
-      <button class="b sec" id="s-tpl">⬇ Download blank template</button>
+      <label class="b fileBtn big">📂 Choose stock sheet (.xlsx)<input type="file" id="s-file" accept=".xlsx,.xls,.csv,.xlsm,.ods"></label>
     </div>
+    <div class="muted mt" id="s-loaded"></div>
+    <div class="mt"><button class="b sec sm" id="imp-advbtn" style="display:none">⚙ Advanced: change column matching</button> <button class="b sec sm" id="s-tpl">⬇ Blank template</button></div>
     <div id="imp-box" style="display:none" class="mt">
       <div class="row"><div><label class="l">Sheet</label><select id="imp-sheet"></select></div></div>
       <h2 class="mt">2. Match the columns</h2>
@@ -185,11 +188,13 @@ header{background:linear-gradient(135deg,#1f3a5f,#2d6296)}
 
 <!-- COUNT -->
 <section id="v-count">
+  <div class="card scope" id="c-scope"></div>
   <div class="card">
     <h2>Scan item <span class="muted" id="c-mode"></span></h2>
     <div class="row">
       <div style="flex:3 1 220px"><input id="c-scan" class="big" placeholder="Scan barcode / type item code or description, then Enter" autocomplete="off"></div>
       <button class="b nf" id="c-cam">📷 Live scan</button>
+      <button class="b warn nf" id="c-find">🔍 Find item code</button>
       <label class="b sec nf fileBtn">🖼 Scan from photo<input type="file" id="c-photo" accept="image/*" capture="environment"></label>
     </div>
     <div class="sug" id="c-sug"></div>
@@ -207,12 +212,14 @@ header{background:linear-gradient(135deg,#1f3a5f,#2d6296)}
 
 <!-- DAMAGE -->
 <section id="v-damage">
+  <div class="card scope" id="d-scope"></div>
   <div class="card">
     <h2>Damage entry – scan item</h2>
     <p class="muted" style="margin-top:0">Damaged quantity is <b>added to</b> the good quantity, so Total Physical = Good + Damaged.</p>
     <div class="row">
       <div style="flex:3 1 220px"><input id="d-scan" class="big" placeholder="Scan barcode / type item code or description, then Enter" autocomplete="off"></div>
       <button class="b nf" id="d-cam">📷 Live scan</button>
+      <button class="b warn nf" id="d-find">🔍 Find item code</button>
       <label class="b sec nf fileBtn">🖼 Scan from photo<input type="file" id="d-photo" accept="image/*" capture="environment"></label>
     </div>
     <div class="sug" id="d-sug"></div>
@@ -331,6 +338,14 @@ header{background:linear-gradient(135deg,#1f3a5f,#2d6296)}
   <div class="row" style="margin-bottom:8px"><b style="flex:1;font-size:17px" id="ed-title">Edit entry</b><button class="b sec nf" id="edClose">Close</button></div>
   <div id="ed-body"></div>
 </div></div>
+<!-- find item code modal -->
+<div class="modal" id="findModal"><div class="in" style="max-width:720px">
+  <div class="row" style="margin-bottom:8px"><b style="flex:1;font-size:17px">🔍 Find item code by description</b><button class="b sec nf" id="findClose">Close</button></div>
+  <input id="find-q" class="big" placeholder="Type words from the description, e.g. door lamp chrome" autocomplete="off">
+  <div class="chips mt" id="find-cats"></div>
+  <div class="muted mt" id="find-info"></div>
+  <div class="list" id="find-res" style="max-height:60vh;overflow:auto"></div>
+</div></div>
 <div id="qrfile"></div>
 <div id="toast"></div>
 <div id="print"></div>
@@ -358,7 +373,7 @@ function beep(ok){if(!S.meta.beep)return;try{actx=actx||new(window.AudioContext|
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`}
 const safe=s=>String(s||'').replace(/[^\w\-]+/g,'_').slice(0,40);
-const fname=ext=>`PV_${safe(S.meta.session)}_${S.meta.countLoc?safe(S.meta.countLoc)+'_':''}${safe(S.meta.device)}_${stamp()}.${ext}`;
+const fname=ext=>`PV_${safe(S.meta.session)}_${S.meta.countLoc?safe(S.meta.countLoc)+'_':''}${S.meta.countCat?safe(S.meta.countCat)+'_':''}${safe(S.meta.device)}_${stamp()}.${ext}`;
 
 /* ---------- storage (IndexedDB) ---------- */
 const DB={db:null,
@@ -374,14 +389,14 @@ const DB={db:null,
 };
 
 /* ---------- state ---------- */
-const DEF_META={session:'Physical Verification',site:'',counter:'',device:'',countLoc:'',blind:false,quick:false,dmgPhotoReq:true,beep:true,tolOn:false,tol:0,locked:false};
+const DEF_META={session:'Physical Verification',site:'',counter:'',device:'',countLoc:'',countCat:'',blind:false,quick:false,dmgPhotoReq:true,beep:true,tolOn:false,tol:0,locked:false};
 const S={items:new Map(),look:new Map(),counts:[],damages:[],meta:{...DEF_META}};
 const saveMeta=()=>DB.put('meta',{k:'meta',...S.meta});
 function rebuild(){S.look.clear();const put=(k,c)=>{if(k&&!S.look.has(k))S.look.set(k,c)};
  for(const it of S.items.values())put(keyOf(it.code),it.code);
  for(const [k,c] of Object.entries(S.meta.aliases||{}))if(S.items.has(c))put(k,c);
  for(const it of S.items.values())String(it.barcode||'').split(/[,;|\/]/).map(keyOf).forEach(b=>put(b,it.code))}
-// Exact match first; then the first word (Toyota labels encode e.g. 'P65330K00D  M'); then without a trailing check letter.
+// Exact match first; then the first word (some labels encode 'PARTNO  X' with a suffix letter); then without a trailing check letter.
 function lookup(v){const s=String(v??'').trim();let c=S.look.get(keyOf(s));if(c)return c;
  const toks=s.split(/\s+/).filter(Boolean);for(const tk of toks){c=S.look.get(keyOf(tk));if(c)return c}
  const k=keyOf(s);for(let n=1;n<=2&&k.length-n>=6;n++){c=S.look.get(k.slice(0,-n));if(c)return c}return null}
@@ -395,6 +410,9 @@ async function loadState(){
 }
 /* counting location: '' = all locations */
 const CL=()=>S.meta.countLoc||'';
+const CC=()=>S.meta.countCat||''; // counting category (column G), '' = all
+const inCat=it=>!CC()||it.extra||(it.cat||'')===CC();
+function allCats(){const m=new Map();for(const it of S.items.values()){const c=it.cat||'';if(c)m.set(c,(m.get(c)||0)+1)}return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 const inLoc=e=>!CL()||(e.site||'')===CL();
 const sysOf=it=>it.extra?0:(CL()?num((it.locs||{})[CL()]):num(it.sys));
 function allLocs(){const s=new Set();for(const it of S.items.values())Object.keys(it.locs||{}).forEach(l=>l&&s.add(l));return [...s].sort()}
@@ -405,7 +423,7 @@ let hiddenZero=0;
 function rows(){const A=agg();const out=[];const codes=new Set([...S.items.keys(),...A.keys()]);
  const tol=S.meta.tolOn?num(S.meta.tol):0;hiddenZero=0;
  for(const code of codes){const it=S.items.get(code)||{code,extra:true};const a=A.get(code)||{good:0,dmg:0,n:0};
-  const sys=sysOf(it);if(!it.extra&&sys===0&&!a.n){hiddenZero++;continue}
+  if(!inCat(it))continue;const sys=sysOf(it);if(!it.extra&&sys===0&&!a.n){hiddenZero++;continue}
   const phys=r2(a.good+a.dmg),v=r2(phys-sys),rate=num(it.rate);
   let st;if(it.extra)st='Not in sheet';else if(!a.n)st='Not counted';else if(v===0||(tol&&sys&&Math.abs(v)/sys*100<=tol))st='Matched';else st=v<0?'Short':'Excess';
   out.push({code,barcode:it.barcode||'',desc:it.desc||'',uom:it.uom||'',loc:it.loc||'',cat:it.cat||'',sys,rate,good:r2(a.good),dmg:r2(a.dmg),phys,
@@ -417,9 +435,9 @@ let curTab='dash';
 function show(t){curTab=t;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+t));
  if(t==='dash')renderDash();if(t==='report')renderReport();if(t==='stock')renderStock();if(t==='settings')renderSettings();if(t==='damage')renderDmgList();if(t==='count')renderCountList();
  if(finePointer){if(t==='count')$('#c-scan').focus();if(t==='damage')$('#d-scan').focus()}window.scrollTo(0,0)}
-function renderHeader(){const m=S.meta;$('#hdrMeta').innerHTML=`${allLocs().length>1?`<b style="background:#fff;color:#1f3a5f;padding:1px 7px;border-radius:5px">📍 ${esc(m.countLoc||'All locations')}</b> · `:''}${esc(m.session)}${m.site?' · '+esc(m.site):''} · ${esc(m.counter||'—')} · ${esc(m.device)} ${m.locked?'<span class="lockb">LOCKED</span>':''}`}
+function renderHeader(){const m=S.meta;$('#hdrMeta').innerHTML=`${allLocs().length>1?`<b style="background:#fff;color:#1f3a5f;padding:1px 7px;border-radius:5px">📍 ${esc(m.countLoc||'All locations')}${m.countCat?' · '+esc(m.countCat):''}</b> · `:''}${esc(m.session)}${m.site?' · '+esc(m.site):''} · ${esc(m.counter||'—')} · ${esc(m.device)} ${m.locked?'<span class="lockb">LOCKED</span>':''}`}
 function locked(){if(S.meta.locked){toast('Session is locked. Unlock it in Settings to make changes.',true);beep(false);return true}
- if(!CL()&&allLocs().length>1){toast('First select the COUNTING LOCATION (showroom) on the Dashboard.',true);beep(false);show('dash');return true}return false}
+ if(!CL()&&allLocs().length>1){toast('First select the LOCATION at the top of the scan screen.',true);beep(false);if(curTab!=='count'&&curTab!=='damage')show('count');return true}return false}
 function locOptions(){const L=allLocs();return `<option value="">All locations (combined view)</option>`+L.map(l=>`<option ${l===CL()?'selected':''}>${esc(l)}</option>`).join('')}
 async function setCountLoc(v){S.meta.countLoc=v;await saveMeta();renderAll();if(curTab==='dash')renderDash();toast(v?`Counting location: ${v}`:'Showing all locations combined')}
 
@@ -440,7 +458,8 @@ function deriveCode(o){if(o.code)return o.code;const m=/\(([A-Za-z0-9][A-Za-z0-9
 let IMP=null;
 const cellStr=c=>c instanceof Date?c.toISOString().slice(0,10):String(c??'').trim();
 async function onStockFile(f){try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});IMP={wb,name:f.name};
- $('#imp-sheet').innerHTML=wb.SheetNames.map(n=>`<option>${esc(n)}</option>`).join('');loadSheet(wb.SheetNames[0]);$('#imp-box').style.display='block'}catch(e){toast('Could not read file: '+e.message,true)}}
+ $('#imp-sheet').innerHTML=wb.SheetNames.map(n=>`<option>${esc(n)}</option>`).join('');loadSheet(wb.SheetNames[0]);$('#imp-advbtn').style.display='';
+ const m=getMap();if(m.code>=0||m.desc>=0){await doImport('replace')}else{$('#imp-box').style.display='block';toast('Could not find the item code column. Please match the columns.',true)}}catch(e){toast('Could not read file: '+e.message,true)}}
 function loadSheet(n){const aoa=XLSX.utils.sheet_to_json(IMP.wb.Sheets[n],{header:1,defval:'',raw:true,blankrows:false});
  let hi=aoa.findIndex(r=>r.filter(c=>cellStr(c)!=='').length>=2);if(hi<0)hi=0;
  IMP.headers=(aoa[hi]||[]).map((h,i)=>cellStr(h)||('Column '+(i+1)));IMP.rows=aoa.slice(hi+1).filter(r=>r.some(c=>cellStr(c)!==''));
@@ -468,7 +487,7 @@ async function doImport(mode){if(S.meta.locked)return toast('Session is locked',
  // link counts typed against a different case of the same code
  await loadState();renderAll();$('#imp-box').style.display='none';$('#s-file').value='';
  const nl=allLocs().length;toast(`Imported ${map.size} items${nl?` across ${nl} locations`:''}${svc?`, ${svc} service rows skipped`:''}`);
- if(nl>1&&!CL()){show('dash');toast(`Imported ${map.size} items across ${nl} locations. Now pick your COUNTING LOCATION on the Dashboard.`)}}
+ S.meta.stockFile=IMP.name;S.meta.stockLoaded=new Date().toISOString();await saveMeta();renderStockInfo();show('count');if(nl>1&&!CL())toast(`Loaded ${map.size} items. Now select the LOCATION and CATEGORY, then scan.`)}
 function downloadTemplate(){const ws=XLSX.utils.aoa_to_sheet([['Item Code','Barcode','Description','UOM','System Qty','Rate','Location','Category'],['ITM-0001','8901234567890','Sample item A','PCS',25,120.5,'Rack A1','General'],['ITM-0002','8901234567891','Sample item B','BOX',10,560,'Rack B2','General']]);
  ws['!cols']=[{wch:14},{wch:16},{wch:34},{wch:7},{wch:11},{wch:9},{wch:12},{wch:12}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Stock');XLSX.writeFile(wb,'Stock_Sheet_Template.xlsx')}
 function renderStock(){const q=norm($('#s-search').value);const A=agg();let list=[...S.items.values()];if(q)list=list.filter(i=>norm(i.code+' '+i.barcode+' '+i.desc+' '+i.loc).includes(q));
@@ -541,7 +560,7 @@ async function loadThumbs(root){for(const im of root.querySelectorAll('img[data-
 let cPhoto=null;
 function itemKV(code,withSys){const it=S.items.get(code)||{code};const a=agg().get(code)||{good:0,dmg:0,n:0};
  return {it,a,html:`<div class="kv"><span>Item code</span><b>${esc(code)}</b><span>Description</span><div>${esc(it.desc)}</div>${it.barcode?`<span>Barcode</span><div>${esc(it.barcode)}</div>`:''}${it.uom?`<span>UOM</span><div>${esc(it.uom)}</div>`:''}${it.loc?`<span>Location</span><div>${esc(it.loc)}</div>`:''}${withSys&&!S.meta.blind&&!it.extra?`<span>System qty${CL()?' ('+esc(CL())+')':''}</span><b>${fmt(sysOf(it))}</b>`:''}${!S.meta.blind&&it.locs&&Object.keys(it.locs).length>1?`<span>All locations</span><div class="muted">${Object.entries(it.locs).map(([l,q])=>esc(l)+': '+fmt(q)).join(' · ')}</div>`:''}<span>Counted so far</span><div>Good <b>${fmt(a.good)}</b> · Damaged <b>${fmt(a.dmg)}</b> · Total <b>${fmt(a.good+a.dmg)}</b></div></div>`+
- (it.extra?`<div class="note" style="background:#f4f0ff;border-color:#cbbdf0">This code is <b>not in the stock sheet</b>. It will show as "Not in sheet" in the report.</div>`:'')}}
+ (CC()&&!inCat(it)?`<div class="note red">⚠ This item is in category <b>${esc(it.cat||'—')}</b>, but <b>${esc(CC())}</b> is selected. Check it belongs here before saving.</div>`:'')+(it.extra?`<div class="note" style="background:#f4f0ff;border-color:#cbbdf0">This code is <b>not in the stock sheet</b>. It will show as "Not in sheet" in the report.</div>`:'')}}
 function pickCount(code){if(locked())return;if(S.meta.quick){const it=S.items.get(code)||{};addCount({code,qty:1,loc:it.loc||''});return}
  cPhoto=null;setDraft({t:'count',code});const {it,a,html}=itemKV(code,true);
  $('#c-card').innerHTML=`<div class="card item">${html}${a.n?`<div class="note">Already counted in ${a.n} entr${a.n>1?'ies':'y'}. This quantity will be <b>added</b> to the earlier count (for example, the same item in another location).</div>`:''}
@@ -617,6 +636,40 @@ function chartShort(R){const el=$('#ch-short');const S2=R.filter(r=>r.status==='
  el.innerHTML=S2.map(r=>`<div class="hrow clk" data-c="${esc(r.code)}" style="cursor:pointer" title="${esc(r.code)} ${esc(r.desc)}: system ${fmt(r.sys)}, physical ${fmt(r.phys)}, short ${fmt(-r.var)} = ₹${money(-r.varVal)}"><span class="nm">${esc(r.code)} <span class="muted">${esc(r.desc)}</span></span><div class="tr"><i style="width:${Math.abs(r.varVal)/mx*100}%;background:var(--bad)"></i></div><span><b>₹${money(-r.varVal)}</b> <span class="muted">(${fmt(r.var)})</span></span></div>`).join('');
  el.querySelectorAll('[data-c]').forEach(d=>d.onclick=()=>openItemEntries(d.dataset.c))}
 
+/* ---------- find item code by description ---------- */
+let findCat=null;
+function openFind(target){findCat=CC();$('#findModal').dataset.target=target||'count';$('#find-q').value='';renderFind();$('#findModal').classList.add('show');setTimeout(()=>$('#find-q').focus(),50)}
+function renderFind(){const C=allCats();
+ $('#find-cats').innerHTML=['',...C].map(c=>`<button type="button" class="chip2 ${c===findCat?'on':''}" data-fc="${esc(c)}">${c?esc(c):'All categories'}</button>`).join('');
+ $$('#find-cats [data-fc]').forEach(b=>b.onclick=()=>{findCat=b.dataset.fc;renderFind()});
+ const words=norm($('#find-q').value).split(/\s+/).filter(Boolean);const kq=keyOf($('#find-q').value);
+ let list=[...S.items.values()].filter(i=>!findCat||(i.cat||'')===findCat);
+ if(words.length)list=list.filter(i=>{const h=norm(i.desc+' '+i.code+' '+(i.barcode||''));return words.every(w=>h.includes(w))||(kq.length>=4&&keyOf(i.code).includes(kq))});
+ else list=[];
+ const here=i=>CL()?num((i.locs||{})[CL()]):num(i.sys);
+ list.sort((a,b)=>(here(b)>0)-(here(a)>0)||a.desc.localeCompare(b.desc));
+ $('#find-info').textContent=words.length?`${list.length} item(s) found${findCat?' in '+findCat:''}${list.length>100?' (showing first 100, type more words)':''}${CL()?'. Items with stock at '+CL()+' are listed first.':''}`:'Type at least one word. All the words must appear in the description.';
+ const hl=s=>{let h=esc(s);for(const w of words){if(w.length<2)continue;h=h.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')}return h};
+ $('#find-res').innerHTML=list.slice(0,100).map(i=>`<div class="e"><div class="t"><b style="font-size:16px;letter-spacing:.3px">${esc(i.code)}</b> ${i.cat?`<span class="edchip" style="background:#e6efff;color:#1f5fae">${esc(i.cat)}</span>`:''}<br><span>${hl(i.desc)}</span><br><small>${esc(i.uom||'')}${!S.meta.blind?` · Stock ${CL()?'here':'total'}: <b>${fmt(here(i))}</b>`:''}</small></div><div style="display:flex;flex-direction:column;gap:6px;flex:none"><button class="b sm" data-fpick="${esc(i.code)}">Count</button><button class="b sec sm" data-fcopy="${esc(i.code)}">Copy code</button></div></div>`).join('');
+ $$('#find-res [data-fpick]').forEach(b=>b.onclick=()=>{const c=b.dataset.fpick,tg=$('#findModal').dataset.target;$('#findModal').classList.remove('show');if(tg==='damage'){show('damage');pickDmg(c)}else{show('count');pickCount(c)}});
+ $$('#find-res [data-fcopy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.fcopy);toast('Copied '+b.dataset.fcopy)}catch(e){toast(b.dataset.fcopy)}})}
+
+/* ---------- scope bar: location + category ---------- */
+function catCount(c){let n=0;for(const it of S.items.values())if((!c||(it.cat||'')===c)&&!it.extra&&sysOf(it)>0)n++;return n}
+function renderScope(){const L=allLocs(),C=allCats();
+ for(const id of ['#c-scope','#d-scope']){const el=$(id);if(!el)continue;
+  if(!S.items.size){el.innerHTML='<div class="row"><div class="muted" style="flex:2 1 200px">No stock sheet loaded on this device yet.</div><button class="b nf" data-gostock="1">📂 Load stock sheet</button></div>';}
+  else{const R=rows(),tot=R.filter(r=>r.status!=='Not in sheet').length,done=R.filter(r=>r.n&&r.status!=='Not in sheet').length;
+   el.innerHTML=(L.length>1?`<label class="l">📍 Location</label><select class="big" data-scope="loc">${CL()?'':'<option value="" selected>— Select location —</option>'}${L.map(l=>`<option ${l===CL()?'selected':''}>${esc(l)}</option>`).join('')}</select>`:'')+
+   (C.length?`<label class="l" style="margin-top:10px">🏷 Category</label><div class="chips">${['',...C].map(c=>`<button type="button" class="chip2 ${c===CC()?'on':''}" data-cat="${esc(c)}">${c?esc(c):'All'}${CL()?` <small>${catCount(c)}</small>`:''}</button>`).join('')}</div>`:'')+
+   `<div class="muted" style="margin-top:8px">${CL()?`<b>${done}</b> of <b>${tot}</b> items counted${CC()?' in '+esc(CC()):''} at ${esc(CL())}`:'Select a location to start scanning.'}</div>`}
+  el.querySelectorAll('[data-scope="loc"]').forEach(s=>s.onchange=e=>setCountLoc(e.target.value));
+  el.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>setCountCat(b.dataset.cat));
+  el.querySelectorAll('[data-gostock]').forEach(b=>b.onclick=()=>show('stock'))}}
+async function setCountCat(v){S.meta.countCat=v;await saveMeta();renderAll();toast(v?`Category: ${v}`:'All categories')}
+function renderStockInfo(){const el=$('#s-loaded');if(!el)return;if(!S.items.size){el.textContent='No stock sheet loaded yet.';return}
+ const C=allCats();el.innerHTML=`✅ <b>${S.items.size}</b> items loaded${S.meta.stockFile?' from <b>'+esc(S.meta.stockFile)+'</b>':''}${S.meta.stockLoaded?' on '+tstr(S.meta.stockLoaded):''} · ${allLocs().length} locations${C.length?' · categories: '+C.map(esc).join(', '):''}`}
+
 /* ---------- pending list / resume ---------- */
 let pendOpen=false;
 function renderPending(){const P=rows().filter(r=>r.status==='Not counted');$('#c-pendn').textContent=`(${P.length})`;
@@ -684,7 +737,7 @@ function renderReport(){const all=rows();const s=k=>all.reduce((a,r)=>a+r[k],0);
  $$('#r-table tr[data-c]').forEach(tr=>tr.onclick=()=>openItemEntries(tr.dataset.c));
  $('#r-more').textContent=`${R.length} rows${R.length>500?' (showing first 500; the export has all)':''}. ${hiddenZero} items with zero system stock${CL()?' at this location':''} and not counted are hidden.`}
 function exportXlsx(){const R=rows();const wb=XLSX.utils.book_new();const c=k=>R.filter(r=>r.status===k).length;const sum=k=>R.reduce((a,r)=>a+r[k],0);
- const S1=[['PHYSICAL VERIFICATION REPORT'],[],['Session',S.meta.session],['Site / Warehouse',S.meta.site],['Counter',S.meta.counter],['Device',S.meta.device],['Counting location',CL()||'All locations combined'],['Exported on',new Date().toLocaleString()],['Session locked',S.meta.locked?'Yes':'No'],[],
+ const S1=[['PHYSICAL VERIFICATION REPORT'],[],['Session',S.meta.session],['Site / Warehouse',S.meta.site],['Counter',S.meta.counter],['Device',S.meta.device],['Counting location',CL()||'All locations combined'],['Category',CC()||'All categories'],['Exported on',new Date().toLocaleString()],['Session locked',S.meta.locked?'Yes':'No'],[],
   ['Items in stock sheet',R.length-c('Not in sheet')],['Items counted',R.length-c('Not in sheet')-c('Not counted')],['Matched',c('Matched')],['Short',c('Short')],['Excess',c('Excess')],['Not counted',c('Not counted')],['Not in sheet (new codes found)',c('Not in sheet')],[],
   ['Total system qty',sum('sys')],['Total good qty',sum('good')],['Total damaged qty',sum('dmg')],['Total physical qty',sum('phys')],['Net variance qty',r2(sum('phys')-sum('sys'))],
   ['Short value (counted items)',Math.round(R.filter(r=>r.status==='Short').reduce((a,r)=>a+r.varVal,0)*100)/100],['Excess value',Math.round(R.filter(r=>r.varVal>0).reduce((a,r)=>a+r.varVal,0)*100)/100],['Not counted value (system)',Math.round(R.filter(r=>r.status==='Not counted').reduce((a,r)=>a+r.sys*r.rate,0)*100)/100],['Damaged value',Math.round(R.reduce((a,r)=>a+r.dmg*r.rate,0)*100)/100]];
@@ -729,16 +782,16 @@ async function importBackup(file,mode){let d;try{d=JSON.parse(await file.text())
  await loadState();renderAll();toast('Import complete')}
 
 /* ---------- wiring ---------- */
-function renderAll(){renderHeader();if(curTab==='dash')renderDash();if(curTab==='stock')renderStock();if(curTab==='report')renderReport();if(curTab==='settings')renderSettings();renderCountList();renderDmgList()}
+function renderAll(){renderHeader();renderScope();renderStockInfo();if(curTab==='dash')renderDash();if(curTab==='stock')renderStock();if(curTab==='report')renderReport();if(curTab==='settings')renderSettings();renderCountList();renderDmgList()}
 function bindAll(){
  $$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));$$('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
- $('#d-loc').onchange=e=>setCountLoc(e.target.value);
+ $('#d-loc').onchange=e=>setCountLoc(e.target.value);$('#imp-advbtn').onclick=()=>{const b=$('#imp-box');b.style.display=b.style.display==='none'?'block':'none'};
  $('#d-hand').onclick=openHandover;$('#handClose').onclick=()=>$('#handModal').classList.remove('show');$('#hand-ok').onclick=confirmHandover;$('#hand-bk').onclick=exportBackup;$('#hand-xl').onclick=exportXlsx;
  $('#c-pendbtn').onclick=()=>{pendOpen=!pendOpen;renderPending()};$('#c-pq').oninput=renderPending;
  $('#s-file').onchange=e=>{if(e.target.files[0])onStockFile(e.target.files[0])};$('#imp-sheet').onchange=e=>loadSheet(e.target.value);
  $('#imp-replace').onclick=()=>doImport('replace');$('#imp-merge').onclick=()=>doImport('merge');$('#s-tpl').onclick=downloadTemplate;$('#s-search').oninput=renderStock;
  bindPicker('c',pickCount);bindPicker('d',pickDmg);
- $('#camClose').onclick=closeCam;$('#edClose').onclick=closeEdit;$('#imgClose').onclick=()=>$('#imgModal').classList.remove('show');
+ $('#camClose').onclick=closeCam;$('#c-find').onclick=()=>openFind('count');$('#d-find').onclick=()=>openFind('damage');$('#findClose').onclick=()=>$('#findModal').classList.remove('show');$('#find-q').oninput=renderFind;$('#edClose').onclick=closeEdit;$('#imgClose').onclick=()=>$('#imgModal').classList.remove('show');
  $('#r-filter').onchange=renderReport;$('#r-search').oninput=renderReport;$('#r-xlsx').onclick=exportXlsx;$('#d-xlsx').onclick=exportXlsx;$('#r-print').onclick=printReport;$('#r-photos').onclick=downloadPhotos;
  const tx=(id,k)=>$(id).onchange=async e=>{S.meta[k]=e.target.value.trim()||(k==='session'?'Physical Verification':k==='device'?S.meta.device:'');await saveMeta();renderHeader()};
  tx('#m-session','session');tx('#m-site','site');tx('#m-counter','counter');tx('#m-device','device');
@@ -755,7 +808,7 @@ function bindAll(){
   for(const s of ['items','counts','damages','photos','meta'])await DB.clear(s);await loadState();renderAll();show('stock');toast('All data deleted')};
  window.addEventListener('beforeunload',()=>{if(qr)closeCam()})}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&location.hostname!=='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async function init(){try{await DB.open();await loadState();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});bindAll();renderAll();show(S.items.size?'dash':'stock')}
+(async function init(){try{await DB.open();await loadState();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});bindAll();renderAll();show(S.items.size?'count':'stock')}
  catch(e){document.body.innerHTML='<div style="padding:20px;font-family:sans-serif"><h2>Cannot start</h2><p>This browser blocked local storage ('+esc(e.message||e)+'). Open the file in Chrome or Edge, and not in private / incognito mode.</p></div>'}})();
 </script>
 </body>
